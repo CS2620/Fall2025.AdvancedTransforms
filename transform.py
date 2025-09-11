@@ -20,45 +20,42 @@ scaleUp = ["scaleUp", (w*2, h*2), np.array([[2, 0, 0],
                                             [0, 2, 0],
                                             [0, 0, 1]])]
 
+
+# Centered rotation can't be done in one line
+# Start rotation
 radians = math.radians(45)
 
 rotationMatrix = np.array([[math.cos(radians), -math.sin(radians), 0],
                            [math.sin(radians), math.cos(radians), 0],
                            [0, 0, 1]])
 
+
+corners = [np.array([0, 0, 1]), np.array([w, 0, 1]), np.array([w, h, 1]), np.array([0, h, 1])]
+
+rotatedCorners = [rotationMatrix @ corner for corner in corners]
+
+xs = [rotatedCorner[0] for rotatedCorner in rotatedCorners]
+ys = [rotatedCorner[1] for rotatedCorner in rotatedCorners]
+
+newWidth = int(max(xs) - min(xs))
+newHeight = int(max(ys) - min(ys))
+newSize = (newWidth, newHeight)
+
 shiftUpLeft = np.array([[1, 0, -w/2],
                         [0, 1, -h/2],
                         [0, 0, 1]])
 
-
-shiftDownRight = np.array([[1, 0, w/2],
-                           [0, 1, h/2],
+shiftDownRight = np.array([[1, 0, newWidth/2],
+                           [0, 1, newHeight/2],
                            [0, 0, 1]])
 
+# Remember, matrices are applied from right to left
+centeredRotation = shiftDownRight @ rotationMatrix @ shiftUpLeft
 
-everything = shiftDownRight @ rotationMatrix @ shiftUpLeft
+rotation = ["rotation", newSize, centeredRotation]
+# End rotation
 
-
-corners = [np.array([0, 0, 1]), np.array([w, 0, 1]), np.array([w, h, 1]), np.array([0, h, 1])]
-
-minx, miny, maxx, maxy = 100000, 10000, -10000, -10000
-
-rotatedCorners = []
-
-for corner in corners:
-    rotatedCorners.append(everything @ corner)
-    
-for rotatedCorner in rotatedCorners:
-    if rotatedCorner[0] > maxx: maxx = rotatedCorner[0]
-    if rotatedCorner[0] < minx: minx = rotatedCorner[0]
-    if rotatedCorner[1] > maxy: maxy = rotatedCorner[0]
-    if rotatedCorner[1] < miny: miny = rotatedCorner[0]
-    
-
-
-
-rotation = ["rotation", (int(maxx - minx), int(maxy-miny)), everything]
-
+# The set of transforms to apply
 transforms = [rotation]
 
 for name, size, matrix in transforms:
@@ -70,8 +67,6 @@ for name, size, matrix in transforms:
 
     for x in range(newImage.width):
         for y in range(newImage.height):
-            # pixel = originalRaster[x,y]
-
             vector = np.array([x, y, 1])
             result = invMatrix @ vector
 
